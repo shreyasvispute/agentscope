@@ -120,7 +120,7 @@ Because there are only 10 cases and one run each, a 0.2 difference on root cause
 is not statistically meaningful. The sensible next step is the 120-case set with a held-out
 split and repeated runs, not a decision on these numbers.
 
-## Limits (read these before trusting the numbers)
+## Limits
 
 - **10 cases, one run each.** Treat differences of one or two cases as noise.
 - **The judge is the same model as the agent** (`qwen2.5:14b`). A model grading its own
