@@ -1,0 +1,6 @@
+{
+  "checkout":  [{"version": "v2.14", "previous": "v2.13", "at": "2026-11-18T09:02:05Z", "change": "Lower DB_POOL_SIZE from 50 to 5 to save DB connections"}],
+  "search":    [{"version": "v5.3",  "previous": "v5.2",  "at": "2026-11-15T14:00:00Z", "change": "Add in-memory result cache"}],
+  "inventory": [{"version": "v3.8",  "previous": "v3.7",  "at": "2026-11-18T08:50:00Z", "change": "UI copy change on stock badge"}],
+  "payments": [], "orders": [], "auth": [], "notifications": [], "reporting": []
+}

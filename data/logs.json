@@ -1,0 +1,53 @@
+{
+  "checkout": [
+    "2026-11-18T08:58:12Z INFO  checkout request ok p99=180ms error_rate=0.2%",
+    "2026-11-18T09:02:05Z INFO  deploy checkout v2.14 started (config: DB_POOL_SIZE 50 -> 5)",
+    "2026-11-18T09:04:40Z WARN  db pool wait time 2300ms (active=5 max=5)",
+    "2026-11-18T09:06:02Z ERROR HikariPool-1 - Connection is not available, request timed out after 3000ms",
+    "2026-11-18T09:07:15Z ERROR POST /checkout 503 Service Unavailable (pool exhausted)",
+    "2026-11-18T09:20:31Z ERROR error_rate=38% p99=3100ms"
+  ],
+  "payments": [
+    "2026-11-18T08:40:00Z INFO  payments request ok p99=320ms",
+    "2026-11-18T08:55:10Z WARN  PayGate provider latency p99=4100ms",
+    "2026-11-18T09:01:44Z ERROR PayGate POST /v1/authorize timeout after 8000ms",
+    "2026-11-18T09:10:02Z ERROR circuit breaker OPEN for PayGate (failure_rate=61%)",
+    "2026-11-18T09:12:30Z INFO  PayGate status page: 'Degraded performance in us-east'"
+  ],
+  "orders": [
+    "2026-11-18T09:02:11Z WARN  call payments /authorize took 8012ms",
+    "2026-11-18T09:05:47Z ERROR create_order failed: upstream payments timeout",
+    "2026-11-18T09:15:03Z ERROR create_order failure_rate=44% (all failures: payments timeout)",
+    "2026-11-18T09:15:04Z INFO  orders db healthy, queue healthy, cpu=31%"
+  ],
+  "auth": [
+    "2026-11-18T00:00:01Z WARN  certificate auth-internal.pem expires in 0 days",
+    "2026-11-18T00:00:02Z ERROR x509: certificate has expired or is not yet valid (auth-internal.pem, notAfter=2026-11-18T00:00:00Z)",
+    "2026-11-18T06:30:15Z ERROR POST /oauth/token 500 tls handshake failed with token-signer",
+    "2026-11-18T09:10:40Z ERROR login success_rate=0% token_refresh success_rate=0%"
+  ],
+  "search": [
+    "2026-11-15T14:00:00Z INFO  deploy search v5.3 complete (new result cache)",
+    "2026-11-16T10:00:00Z INFO  heap_used=3.1GB/8GB p99=210ms",
+    "2026-11-17T10:00:00Z WARN  heap_used=6.4GB/8GB p99=640ms",
+    "2026-11-18T07:45:12Z ERROR pod search-7f9c OOMKilled (heap_used=8GB/8GB)",
+    "2026-11-18T09:05:33Z ERROR pod search-2b1d OOMKilled; restarts in last hour=9; p99=2400ms"
+  ],
+  "inventory": [
+    "2026-11-18T07:10:00Z WARN  kafka consumer group inventory-sync lag=12000",
+    "2026-11-18T08:00:00Z WARN  kafka consumer group inventory-sync lag=210000",
+    "2026-11-18T08:50:00Z INFO  deploy inventory v3.8 complete (UI copy change only)",
+    "2026-11-18T09:15:00Z ERROR kafka consumer group inventory-sync lag=480000; consumer partition-3 stuck on poison message offset 88123"
+  ],
+  "notifications": [
+    "2026-11-18T08:30:00Z INFO  email queue depth=40 send_latency_p99=2s",
+    "2026-11-18T08:41:00Z WARN  email queue depth=900 send_latency_p99=45s (marketing batch)",
+    "2026-11-18T08:47:00Z INFO  email queue depth=35 send_latency_p99=2s (recovered)",
+    "2026-11-18T09:20:00Z INFO  email queue depth=38 send_latency_p99=2s"
+  ],
+  "reporting": [
+    "2026-11-18T03:00:00Z WARN  nightly aggregation job running; dashboard p99=6s",
+    "2026-11-18T03:40:00Z INFO  nightly aggregation job done; dashboard p99=400ms",
+    "2026-11-18T09:20:00Z INFO  dashboard p99=380ms error_rate=0%"
+  ]
+}

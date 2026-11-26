@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+# Experiment outputs are reproducible; commit only the ones cited in the README.
+results/*
+!results/.gitkeep
+!results/README.md
+!results/baseline_v1.json
+!results/baseline_v2.json

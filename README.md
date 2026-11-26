@@ -1,0 +1,158 @@
+# AgentScope
+
+An on-call triage agent for an e-commerce platform. Given an alert, it pulls logs,
+deploy history and runbooks, proposes a root cause, and asks a human before it rolls
+anything back. The project is mainly about the eval harness: every change to the agent
+or its prompts is scored against a fixed set of alerts before it is trusted.
+
+This is a personal project. The services, logs and runbooks are synthetic, and it
+has not been run against production systems.
+
+## What it does
+
+```mermaid
+flowchart LR
+    A[Alert] --> I[investigate<br/>LLM picks tools]
+    I -- tool calls --> T[tools<br/>get_logs / get_recent_deploys / search_runbooks]
+    T --> I
+    I -- cap reached or done --> D[diagnose<br/>structured Diagnosis]
+    D -- needs_rollback = false --> R[report]
+    D -- needs_rollback = true --> AP{approval<br/>human interrupt}
+    AP -- no --> R
+    AP -- yes --> RB[rollback<br/>previous version]
+    RB --> R
+```
+
+- **Investigation** is a tool loop. The model chooses what to read. Tool calls are capped
+  (`MAX_TOOL_CALLS = 8` by default), so a model that keeps asking for tools still reaches a diagnosis.
+- **Diagnosis** is a pydantic schema: category, root-cause service, `needs_rollback`, evidence,
+  recommended action and summary.
+- **Rollback is never a tool the model can call.** It is only reachable after the approval
+  interrupt, and a human answers that interrupt. The graph pauses until someone answers.
+- **Runbook search** is BM25 over chunked runbooks (500 characters, 50 overlap).
+
+## Run it
+
+Requirements: Python 3.11+ and either [Ollama](https://ollama.com) (free, local) or any
+OpenAI-compatible API with a free tier.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env
+```
+
+### Option A: local model with Ollama (no key, no cloud)
+
+```bash
+ollama serve                    # in one terminal
+ollama pull qwen2.5:14b         # about 9 GB, once
+agentscope triage "checkout: 503 errors spiking since about 09:05 UTC, error rate 38%"
+```
+
+### Option B: a free hosted model
+
+Set these in `.env` (Groq shown; OpenRouter and Gemini also speak the OpenAI API):
+
+```bash
+AGENTSCOPE_PROVIDER=openai_compat
+AGENTSCOPE_MODEL=llama-3.3-70b-versatile
+AGENTSCOPE_BASE_URL=https://api.groq.com/openai/v1
+AGENTSCOPE_API_KEY=...
+```
+
+### Run the eval
+
+```bash
+agentscope eval --prompt v1 --run-name baseline_v1
+agentscope eval --prompt v2 --run-name baseline_v2
+```
+
+Each run writes `results/<run-name>.json` with per-case rows, scores, latency and a summary.
+`--no-judge` skips the LLM-as-judge score, which is the slowest part.
+
+### Tests
+
+```bash
+pytest          # graph, approval gate, tool cap, retrieval, evaluators, config: scripted model, no network
+ruff check .
+mypy            # strict
+```
+
+## Evals
+
+The eval set has 10 hand-written alerts (`data/eval_cases.json`). Each case has an expected
+category, root-cause service and rollback decision.
+
+| Score | What it checks | How |
+|---|---|---|
+| `category_correct` | Diagnosis category matches | exact match |
+| `root_cause_correct` | Root-cause service matches | exact match |
+| `rollback_correct` | Rollback decision matches. A wrong "yes" is labelled `FALSE POSITIVE` | exact match |
+| `checked_deploys` | The agent looked at deploy history before deciding | trajectory check |
+| `checked_logs` | The agent read logs before deciding | trajectory check |
+| `explanation_grounded` | The summary and evidence support the key fact, and do not contradict it | LLM judge |
+
+### Results: prompt v1 vs v2
+
+Both runs used `qwen2.5:14b` through Ollama on a laptop, with the same model as the judge.
+One run each, 10 cases.
+
+| Score | v1 | v2 |
+|---|---:|---:|
+| category_correct | 0.80 | 0.90 |
+| root_cause_correct | **0.90** | **0.70** |
+| rollback_correct | 0.90 | 1.00 |
+| checked_deploys | 0.90 | 1.00 |
+| checked_logs | 0.90 | 1.00 |
+| explanation_grounded | 0.80 | 0.80 |
+| latency p50 (s) | 48.2 | 55.4 |
+
+**v2 is not a clear win.** It improves category, rollback and the two trajectory checks, but
+root-cause accuracy drops from 0.90 to 0.70. Per case:
+
+- `notifications` (case 6): v1 correct; v2 says `dependency_outage` / `PayGate`.
+- `inventory deploy v3.8` (case 9): v1 correct; v2 names `kafka-consumer-inventory-sync`.
+- `search` (case 4): v1 flagged a rollback that was not needed (`FALSE POSITIVE`) with no
+  tool calls. v2 investigates and gets it right.
+
+Because there are only 10 cases and one run each, a 0.2 difference on root cause (two cases)
+is not statistically meaningful. The sensible next step is the 120-case set with a held-out
+split and repeated runs, not a decision on these numbers.
+
+## Limits (read these before trusting the numbers)
+
+- **10 cases, one run each.** Treat differences of one or two cases as noise.
+- **The judge is the same model as the agent** (`qwen2.5:14b`). A model grading its own
+  explanations is biased, and `explanation_grounded` is the least reliable score here. Use a
+  separate judge model with `AGENTSCOPE_JUDGE_*`.
+- **Synthetic data.** The logs, deploys and runbooks are written for this project. Real
+  incidents are messier and the retrieval numbers would not transfer.
+- **Retrieval is lexical only** (BM25). Synonyms and paraphrases are missed. Hybrid search is planned.
+- **Rollback is mocked.** `mock_rollback` only records the target version. No deploy system is called.
+- **No single-run determinism guarantee.** Local models at temperature 0 still vary across runs
+  and hardware. The latency numbers depend on this laptop.
+
+## Layout
+
+```
+src/agentscope/
+  graph.py        LangGraph state machine, approval interrupt, tool cap
+  prompts.py      versioned prompts (v1, v2)
+  tools.py        get_logs, get_recent_deploys, search_runbooks
+  retrieval.py    BM25 over runbook chunks
+  evaluators.py   code evaluators and the LLM judge
+  evals.py        runs the eval set and writes results/
+  runner.py       runs one alert, handles the pause and resume
+  llm.py          provider-agnostic chat model (ollama, openai_compat)
+  config.py       env-driven model config
+data/             logs, deploys, runbooks, eval cases (synthetic)
+tests/            scripted-model tests, no network
+```
+
+## Next
+
+- 120-case eval set with a held-out split, and repeated runs to measure variance
+- A separate judge model, with agreement checked against hand labels
+- Hybrid retrieval (BM25 + embeddings + rerank) in pgvector
+- Tracing with LangSmith / OpenTelemetry

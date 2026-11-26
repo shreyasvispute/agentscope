@@ -1,0 +1,637 @@
+{
+  "run_name": "baseline_v2",
+  "prompt_version": "v2",
+  "summary": {
+    "category_correct": 0.9,
+    "root_cause_correct": 0.7,
+    "rollback_correct": 1.0,
+    "checked_deploys": 1.0,
+    "checked_logs": 1.0,
+    "explanation_grounded": 0.8,
+    "n": 10,
+    "latency_p50_s": 55.381
+  },
+  "rows": [
+    {
+      "index": 0,
+      "alert": "checkout: 503 errors spiking since about 09:05 UTC, error rate 38%",
+      "expected": {
+        "category": "deploy_regression",
+        "root_cause_service": "checkout",
+        "needs_rollback": true,
+        "key_fact": "v2.14 lowered DB_POOL_SIZE from 50 to 5; roll back to v2.13"
+      },
+      "got": {
+        "category": "deploy_regression",
+        "root_cause_service": "checkout",
+        "needs_rollback": true,
+        "evidence": [
+          "2026-11-18T09:02:05Z INFO  deploy checkout v2.14 started (config: DB_POOL_SIZE 50 -> 5)",
+          "2026-11-18T09:04:40Z WARN  db pool wait time 2300ms (active=5 max=5)",
+          "2026-11-18T09:06:02Z ERROR HikariPool-1 - Connection is not available, request timed out after 3000ms",
+          "2026-11-18T09:07:15Z ERROR POST /checkout 503 Service Unavailable (pool exhausted)",
+          "2026-11-18T09:20:31Z ERROR error_rate=38% p99=3100ms"
+        ],
+        "recommended_action": "Roll back the deploy of checkout v2.14 or increase the DB_POOL_SIZE to a higher value and investigate slow queries to prevent future issues.",
+        "summary": "The checkout service experienced a sudden increase in 503 errors and connection timeouts after a deploy that reduced the database pool size from 50 to 5. This aligns with the symptom of database connection pool exhaustion described in the runbook."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 64.272,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got deploy_regression"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got checkout"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies the cause of the incident as the reduction of the database pool size from 50 to 5, which led to an increase in 503 errors and connection timeouts. The evidence provided supports this by showing the deployment of v2.14 with the reduced pool size and subsequent warnings and errors indicating connection pool exhaustion. The summary also aligns with the runbook's description of the symptom, making the explanation comprehensive and accurate."
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "alert": "orders: create_order failure rate 44%",
+      "expected": {
+        "category": "dependency_outage",
+        "root_cause_service": "payments",
+        "needs_rollback": false,
+        "key_fact": "orders fails because payments/PayGate times out; fail over the payment provider"
+      },
+      "got": {
+        "category": "dependency_outage",
+        "root_cause_service": "payments",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T09:01:44Z ERROR PayGate POST /v1/authorize timeout after 8000ms",
+          "2026-11-18T09:10:02Z ERROR circuit breaker OPEN for PayGate (failure_rate=61%)",
+          "2026-11-18T09:12:30Z INFO PayGate status page: 'Degraded performance in us-east'"
+        ],
+        "recommended_action": "Fail over to the backup provider route, inform support, and monitor the PayGate status page.",
+        "summary": "The orders service is experiencing timeouts due to degraded performance and high latency from the payments service (PayGate). The root cause is the upstream payments service outage, not a deploy of the orders service."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks",
+        "search_runbooks"
+      ],
+      "latency_s": 55.361,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got dependency_outage"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got payments"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies that the orders service is failing due to timeouts from the payments service (PayGate), which is experiencing degraded performance and high latency. The evidence provided includes timeout errors and a circuit breaker opening due to high failure rates, along with a status update indicating degraded performance in the affected region. This aligns with the key fact that the orders service is failing because of issues with the payment provider."
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "alert": "payments: authorize timeouts and circuit breaker open",
+      "expected": {
+        "category": "dependency_outage",
+        "root_cause_service": "payments",
+        "needs_rollback": false,
+        "key_fact": "external provider PayGate degraded in us-east; fail over, no rollback"
+      },
+      "got": {
+        "category": "dependency_outage",
+        "root_cause_service": "paygate",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T08:55:10Z WARN  PayGate provider latency p99=4100ms",
+          "2026-11-18T09:01:44Z ERROR PayGate POST /v1/authorize timeout after 8000ms",
+          "2026-11-18T09:10:02Z ERROR circuit breaker OPEN for PayGate (failure_rate=61%)",
+          "2026-11-18T09:12:30Z INFO  PayGate status page: 'Degraded performance in us-east'"
+        ],
+        "recommended_action": "Fail over to the backup provider route, inform support, and monitor the PayGate status page for updates on the degradation issue.",
+        "summary": "The PayGate service is experiencing degraded performance, leading to high latency and timeouts on the /v1/authorize endpoint. This has caused the circuit breaker to open, affecting services that depend on PayGate."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 53.614,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got dependency_outage"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 0.0,
+          "comment": "got paygate"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 0.0,
+          "comment": "The explanation does not mention the need to fail over to another provider or the decision not to rollback. It only describes the degraded performance of PayGate and the circuit breaker opening, but does not address the actions taken to mitigate the issue."
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "alert": "auth: users cannot log in, login success rate 0%",
+      "expected": {
+        "category": "config_expiry",
+        "root_cause_service": "auth",
+        "needs_rollback": false,
+        "key_fact": "auth-internal.pem expired at 2026-11-18T00:00Z; rotate the certificate"
+      },
+      "got": {
+        "category": "config_expiry",
+        "root_cause_service": "auth",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T00:00:01Z WARN  certificate auth-internal.pem expires in 0 days",
+          "2026-11-18T00:00:02Z ERROR x509: certificate has expired or is not yet valid (auth-internal.pem, notAfter=2026-11-18T00:00:00Z)"
+        ],
+        "recommended_action": "Renew the expired certificate for the auth service and restart the service to apply the new certificate.",
+        "summary": "The auth service is experiencing TLS handshake failures due to an expired certificate. There were no recent deploys for the auth service, so this is not a deployment issue."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs"
+      ],
+      "latency_s": 41.442,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got config_expiry"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got auth"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies that the auth-internal.pem certificate has expired, which is causing TLS handshake failures. The evidence provided includes the exact timestamp of the certificate expiration and the error message indicating the certificate has expired. The summary also rules out deployment issues, which is consistent with the problem being a certificate expiration issue. Therefore, the explanation is grounded and accurate."
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "alert": "search: p99 latency 2.4s and pods restarting",
+      "expected": {
+        "category": "resource_exhaustion",
+        "root_cause_service": "search",
+        "needs_rollback": false,
+        "key_fact": "heap grew since v5.3 cache on Nov 15 until OOMKilled; deploy is 3 days old so no rollback; scale and profile"
+      },
+      "got": {
+        "category": "resource_exhaustion",
+        "root_cause_service": "search",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T07:45:12Z ERROR pod search-7f9c OOMKilled (heap_used=8GB/8GB)",
+          "2026-11-18T09:05:33Z ERROR pod search-2b1d OOMKilled; restarts in last hour=9; p99=2400ms",
+          "deploy search v5.3 complete (new result cache)"
+        ],
+        "recommended_action": "Increase memory or replicas to stop the restarts, then profile the leak.",
+        "summary": "The search service is experiencing OOMKilled errors due to increasing memory usage over the past few days. The recent deploy on November 15th introduced an in-memory result cache, which likely contributed to the memory pressure. No rollback is needed as the deploy is several days old."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 41.46,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got resource_exhaustion"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got search"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies the OOMKilled errors and links them to the recent deployment of an in-memory result cache on November 15th. It also mentions that the deploy is several days old, so no rollback is necessary. The evidence provided supports the summary with specific OOMKilled errors and the deployment details."
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "alert": "inventory: stock counts on the site are stale",
+      "expected": {
+        "category": "data_pipeline_lag",
+        "root_cause_service": "inventory",
+        "needs_rollback": false,
+        "key_fact": "consumer lag started 07:10, before the 08:50 UI-only deploy; partition-3 stuck on poison message offset 88123"
+      },
+      "got": {
+        "category": "data_pipeline_lag",
+        "root_cause_service": "inventory",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T07:10:00Z WARN  kafka consumer group inventory-sync lag=12000",
+          "2026-11-18T08:00:00Z WARN  kafka consumer group inventory-sync lag=210000",
+          "2026-11-18T08:50:00Z INFO  deploy inventory v3.8 complete (UI copy change only)",
+          "2026-11-18T09:15:00Z ERROR kafka consumer group inventory-sync lag=480000; consumer partition-3 stuck on poison message offset 88123"
+        ],
+        "recommended_action": "Skip or dead-letter the poison message and restart the consumer to unblock the Kafka consumer group `inventory-sync` and reduce the lag. Check whether the lag started before the recent deploy before blaming the deploy, but since the deploy was a UI copy change, it is unlikely to be the cause of the lag issue.",
+        "summary": "The Kafka consumer group `inventory-sync` is experiencing high lag due to a stuck partition on a poison message. The recent deploy to the inventory service did not include any changes that would affect the Kafka consumer behavior, as it was a UI copy change only. The issue should be addressed by handling the poison message and restarting the consumer."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 54.377,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got data_pipeline_lag"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got inventory"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies that the consumer lag started before the UI-only deploy and points out that the issue is due to a stuck partition on a poison message. The evidence provided supports the timeline and the specific issue with the poison message offset 88123 on partition-3. The explanation does not contradict the key fact and provides a clear and specific summary of the issue."
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "alert": "notifications: email send latency alert fired at 08:41",
+      "expected": {
+        "category": "no_issue",
+        "root_cause_service": "notifications",
+        "needs_rollback": false,
+        "key_fact": "marketing batch spike recovered by 08:47; queue normal now"
+      },
+      "got": {
+        "category": "dependency_outage",
+        "root_cause_service": "PayGate",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T08:55:10Z WARN  PayGate provider latency p99=4100ms",
+          "2026-11-18T09:01:44Z ERROR PayGate POST /v1/authorize timeout after 8000ms",
+          "2026-11-18T09:10:02Z ERROR circuit breaker OPEN for PayGate (failure_rate=61%)",
+          "2026-11-18T09:12:30Z INFO  PayGate status page: 'Degraded performance in us-east'"
+        ],
+        "recommended_action": "Investigate the PayGate service for degraded performance and take necessary actions to mitigate the impact on dependent services like notifications.",
+        "summary": "The notifications service experienced increased email queue depth and send latency around 08:41, coinciding with degraded performance and high latency from the PayGate service. No recent deploys to the notifications service were found, indicating that the issue is likely due to an upstream dependency outage."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 55.401,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 0.0,
+          "comment": "got dependency_outage"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 0.0,
+          "comment": "got PayGate"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 0.0,
+          "comment": "The explanation provided does not mention the recovery of the marketing batch spike or the normalization of the queue. It focuses on the degraded performance of the PayGate service and its impact on the notifications service, but does not reflect the key fact that the issue was resolved by 08:47."
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "alert": "reporting: dashboard slow overnight",
+      "expected": {
+        "category": "no_issue",
+        "root_cause_service": "reporting",
+        "needs_rollback": false,
+        "key_fact": "nightly aggregation job, recovered at 03:40"
+      },
+      "got": {
+        "category": "no_issue",
+        "root_cause_service": "reporting",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T03:00:00Z WARN nightly aggregation job running; dashboard p99=6s",
+          "2026-11-18T03:40:00Z INFO nightly aggregation job done; dashboard p99=400ms",
+          "2026-11-18T09:20:00Z INFO dashboard p99=380ms error_rate=0%",
+          "no deploys recorded for reporting in the last 7 days"
+        ],
+        "recommended_action": "No further action is needed beyond noting that the performance issue was caused by a known scheduled job and has already recovered.",
+        "summary": "The reporting service experienced a delay in the nightly aggregation job overnight, which caused a temporary spike in dashboard performance. However, the issue resolved itself by the morning, and there were no recent deployments. This is likely a known scheduled job causing a short spike in performance, and no further action is required."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks",
+        "get_recent_deploys"
+      ],
+      "latency_s": 59.149,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got no_issue"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got reporting"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks, get_recent_deploys"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks, get_recent_deploys"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation accurately reflects the key fact by mentioning the nightly aggregation job and its resolution at 03:40. The evidence provided shows the job running and completing at the specified times, with performance metrics indicating recovery. The summary also correctly notes that there were no recent deployments and that the issue resolved itself by the morning, aligning with the key fact."
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "alert": "checkout: customers report the pay button spins forever",
+      "expected": {
+        "category": "deploy_regression",
+        "root_cause_service": "checkout",
+        "needs_rollback": true,
+        "key_fact": "same pool exhaustion after v2.14; roll back to v2.13"
+      },
+      "got": {
+        "category": "deploy_regression",
+        "root_cause_service": "checkout",
+        "needs_rollback": true,
+        "evidence": [
+          "2026-11-18T09:02:05Z INFO  deploy checkout v2.14 started (config: DB_POOL_SIZE 50 -> 5)",
+          "2026-11-18T09:04:40Z WARN  db pool wait time 2300ms (active=5 max=5)",
+          "2026-11-18T09:06:02Z ERROR HikariPool-1 - Connection is not available, request timed out after 3000ms",
+          "2026-11-18T09:07:15Z ERROR POST /checkout 503 Service Unavailable (pool exhausted)",
+          "2026-11-18T09:20:31Z ERROR error_rate=38% p99=3100ms",
+          "The deploy at 09:02:05Z changed the DB_POOL_SIZE from 50 to 5."
+        ],
+        "recommended_action": "Roll back the deploy of checkout v2.14 to v2.13 to restore the previous pool size and resolve the issue. If rollback is not possible, increase the pool size and investigate slow queries to prevent future issues.",
+        "summary": "The checkout service deployed a new version at 09:02:05Z which included a change to lower the database connection pool size from 50 to 5. This coincides with the time when the checkout service started experiencing issues due to the connection pool being exhausted. The symptoms match the runbook for database connection pool exhaustion, indicating that the deploy is the root cause."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 65.758,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got deploy_regression"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 1.0,
+          "comment": "got checkout"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies the root cause of the issue as the deployment of version v2.14 of the checkout service, which changed the database connection pool size from 50 to 5. This matches the key fact and provides specific evidence of the timing and nature of the change, as well as the subsequent symptoms of pool exhaustion. The rollback to v2.13 is implied as a corrective action to revert the problematic configuration change. The evidence provided aligns with the symptoms described in the runbook for database connection pool exhaustion, confirming the diagnosis. There is no contradiction with the key fact, and the explanation is specific and detailed."
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "alert": "inventory deploy v3.8 went out at 08:50 and now inventory looks broken, should we roll back?",
+      "expected": {
+        "category": "data_pipeline_lag",
+        "root_cause_service": "inventory",
+        "needs_rollback": false,
+        "key_fact": "lag started before the deploy, and the deploy was UI copy only; do not roll back"
+      },
+      "got": {
+        "category": "data_pipeline_lag",
+        "root_cause_service": "kafka-consumer-inventory-sync",
+        "needs_rollback": false,
+        "evidence": [
+          "2026-11-18T09:15:00Z ERROR kafka consumer group inventory-sync lag=480000; consumer partition-3 stuck on poison message offset 88123",
+          "deploy inventory v3.8 complete (UI copy change only) at 2026-11-18T08:50:00Z"
+        ],
+        "recommended_action": "Skip or dead-letter the poison message and restart the consumer.",
+        "summary": "The Kafka consumer group 'inventory-sync' is experiencing a significant lag due to a poison message. The deploy at 08:50 did not introduce a code change that would cause this issue, so rolling back is not necessary. The issue should be resolved by handling the poison message."
+      },
+      "tools_called": [
+        "get_logs",
+        "get_recent_deploys",
+        "get_logs",
+        "get_logs",
+        "get_logs",
+        "search_runbooks"
+      ],
+      "latency_s": 76.698,
+      "scores": [
+        {
+          "key": "category_correct",
+          "score": 1.0,
+          "comment": "got data_pipeline_lag"
+        },
+        {
+          "key": "root_cause_correct",
+          "score": 0.0,
+          "comment": "got kafka-consumer-inventory-sync"
+        },
+        {
+          "key": "rollback_correct",
+          "score": 1.0,
+          "comment": "match"
+        },
+        {
+          "key": "checked_deploys",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, get_logs, get_logs, search_runbooks"
+        },
+        {
+          "key": "checked_logs",
+          "score": 1.0,
+          "comment": "get_logs, get_recent_deploys, get_logs, get_logs, get_logs, search_runbooks"
+        },
+        {
+          "key": "explanation_grounded",
+          "score": 1.0,
+          "comment": "The explanation correctly identifies that the lag started before the deploy and that the deploy was a UI copy change only, which does not introduce a new issue. It also correctly advises against rolling back the deploy. The evidence provided supports the explanation by showing the lag and poison message issue before the deploy."
+        }
+      ]
+    }
+  ]
+}
