@@ -16,7 +16,7 @@ from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 
-from agentscope.evaluators import CODE_EVALUATORS, EvalScore, make_explanation_judge
+from agentscope.evaluators import CODE_EVALUATORS, EvalScore, eval_tags, make_explanation_judge
 from agentscope.graph import build_graph
 from agentscope.runner import RunResult, run_alert
 
@@ -31,9 +31,16 @@ def run_eval(
     results_dir: Path,
     judge: bool = True,
     progress: Callable[[str], None] | None = None,
+    model_label: str = "",
+    judge_label: str = "",
 ) -> dict[str, Any]:
     app = build_graph(llm, prompt_version=prompt_version)
-    judge_fn = make_explanation_judge(judge_llm) if judge else None
+    judge_fn = (
+        make_explanation_judge(judge_llm, run_name=run_name, prompt_version=prompt_version)
+        if judge
+        else None
+    )
+    tags = eval_tags(run_name, prompt_version)
     evaluators: list[Callable[[RunResult, dict[str, Any]], EvalScore]] = list(CODE_EVALUATORS)
     if judge_fn is not None:
         evaluators.append(judge_fn)
@@ -43,7 +50,17 @@ def run_eval(
         inputs = case["inputs"]
         ref = case["outputs"]
         started = time.perf_counter()
-        out = run_alert(app, inputs["alert"])
+        out = run_alert(
+            app,
+            inputs["alert"],
+            tags=tags,
+            metadata={
+                "eval_run": run_name,
+                "prompt_version": prompt_version,
+                "model": model_label,
+                "case_index": i,
+            },
+        )
         latency = time.perf_counter() - started
         scores = [asdict(ev(out, ref)) for ev in evaluators]
         rows.append(
@@ -64,6 +81,8 @@ def run_eval(
     report = {
         "run_name": run_name,
         "prompt_version": prompt_version,
+        "model": model_label,
+        "judge": judge_label if judge else None,
         "summary": summary,
         "rows": rows,
     }

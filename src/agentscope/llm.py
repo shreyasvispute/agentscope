@@ -10,6 +10,8 @@ from agentscope.config import ModelConfig
 OLLAMA_DEFAULT_URL = "http://127.0.0.1:11434"
 # Incidents are small; a short context keeps local inference fast and memory low.
 OLLAMA_NUM_CTX = 8192
+HOSTED_MAX_RETRIES = 6
+HOSTED_TIMEOUT_S = 120
 
 
 def make_chat_model(cfg: ModelConfig) -> BaseChatModel:
@@ -30,5 +32,8 @@ def make_chat_model(cfg: ModelConfig) -> BaseChatModel:
             base_url=cfg.base_url,
             api_key=cfg.api_key,
             temperature=cfg.temperature,
+            # Free tiers rate-limit (HTTP 429). Retry with backoff instead of failing the run.
+            max_retries=HOSTED_MAX_RETRIES,
+            timeout=HOSTED_TIMEOUT_S,
         )
     raise ValueError(f"unknown provider {cfg.provider!r}")

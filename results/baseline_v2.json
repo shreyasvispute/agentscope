@@ -1,6 +1,8 @@
 {
   "run_name": "baseline_v2",
   "prompt_version": "v2",
+  "model": "ollama:qwen2.5:14b",
+  "judge": "ollama:qwen2.5:14b",
   "summary": {
     "category_correct": 0.9,
     "root_cause_correct": 0.7,

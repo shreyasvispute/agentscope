@@ -15,6 +15,11 @@ from pydantic import BaseModel, Field
 from agentscope.runner import RunResult
 
 
+def eval_tags(run_name: str, prompt_version: str) -> list[str]:
+    """Trace tags shared by the triage run and its judge call; empty values are skipped."""
+    return [t for t in (f"eval:{run_name}" if run_name else "", prompt_version) if t]
+
+
 @dataclass(frozen=True)
 class EvalScore:
     key: str
@@ -76,7 +81,11 @@ right cause, the right action) and does not contradict it.
 Vague or generic explanations are false."""
 
 
-def make_explanation_judge(judge_llm: BaseChatModel) -> Any:
+def make_explanation_judge(
+    judge_llm: BaseChatModel, *, run_name: str = "", prompt_version: str = ""
+) -> Any:
+    """Build the LLM judge. Its calls are traced with the run name and prompt version of the
+    eval they belong to, and with the triage run's thread_id so both show up as one thread."""
     structured = judge_llm.with_structured_output(JudgeVerdict)
 
     def explanation_grounded(out: RunResult, ref: dict[str, Any]) -> EvalScore:
@@ -86,7 +95,17 @@ def make_explanation_judge(judge_llm: BaseChatModel) -> Any:
             [
                 ("system", JUDGE_PROMPT),
                 ("human", f"KEY FACT: {ref['key_fact']}\n\nEXPLANATION:\n{explanation}"),
-            ]
+            ],
+            {
+                "run_name": "explanation_judge",
+                "tags": ["judge", *eval_tags(run_name, prompt_version)],
+                "metadata": {
+                    "thread_id": out.thread_id,
+                    "alert": out.alert,
+                    "eval_run": run_name,
+                    "prompt_version": prompt_version,
+                },
+            },
         )
         assert isinstance(verdict, JudgeVerdict)
         return EvalScore("explanation_grounded", float(verdict.grounded), verdict.reasoning)

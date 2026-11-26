@@ -60,6 +60,8 @@ def _eval(args: argparse.Namespace) -> int:
         results_dir=RESULTS_DIR,
         judge=not args.no_judge,
         progress=lambda msg: print(msg, file=sys.stderr),
+        model_label=main_cfg.label,
+        judge_label=judge_cfg.label,
     )
     print(
         json.dumps(
@@ -67,6 +69,14 @@ def _eval(args: argparse.Namespace) -> int:
         )
     )
     print(f"wrote {RESULTS_DIR / (args.run_name + '.json')}")
+    return 0
+
+
+def _compare(args: argparse.Namespace) -> int:
+    from agentscope.compare import load_run, render
+
+    runs = [load_run(RESULTS_DIR / f"{name}.json") for name in args.runs]
+    print(render(runs))
     return 0
 
 
@@ -89,6 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         "--no-judge", action="store_true", help="skip the LLM judge (code evaluators only)"
     )
     e.set_defaults(fn=_eval)
+
+    c = sub.add_parser("compare", help="compare saved eval runs (first run is the baseline)")
+    c.add_argument("runs", nargs="+", help="run names in results/, without .json")
+    c.set_defaults(fn=_compare)
 
     args = parser.parse_args(argv)
     result: int = args.fn(args)

@@ -71,6 +71,41 @@ agentscope eval --prompt v2 --run-name baseline_v2
 Each run writes `results/<run-name>.json` with per-case rows, scores, latency and a summary.
 `--no-judge` skips the LLM-as-judge score, which is the slowest part.
 
+Compare saved runs side by side. The first run is the baseline, and any case that scores lower
+than it is listed:
+
+```bash
+agentscope compare baseline_v1 baseline_v2
+```
+
+### Tracing with LangSmith (optional)
+
+Set the variables in `.env.example` and every triage run and judge call is traced. Nothing
+changes when they are unset.
+
+```
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=...
+LANGSMITH_PROJECT=agentscope
+```
+
+What you get, and how to find it:
+
+- **Each node and tool call** (investigate, tools, diagnose, approval, report) with inputs,
+  outputs, tokens and latency. Open a run to see exactly what the model saw and why it called
+  a tool.
+- **Eval runs are tagged.** Triage runs carry the tags `triage`, `eval:<run-name>` and the
+  prompt version, plus metadata `eval_run`, `prompt_version`, `model` and `case_index`.
+  Filter with `has(tags, "eval:baseline_v2")`.
+- **Judge calls are tagged the same way** (`judge`, `eval:<run-name>`, prompt version) and share
+  the triage run's `thread_id`. In the Threads view a case and its verdict appear together,
+  so a low `explanation_grounded` score can be traced to the exact explanation the judge read.
+- **Compare models and prompts.** Tag filters let you set two eval runs side by side in the
+  UI. `agentscope compare` does the same from the saved JSON without needing LangSmith.
+
+Traces contain the alert text, tool output and model reasoning. That is fine for this synthetic
+data. Do not point it at real incident data without checking what your plan retains.
+
 ### Tests
 
 ```bash
@@ -142,6 +177,7 @@ src/agentscope/
   tools.py        get_logs, get_recent_deploys, search_runbooks
   retrieval.py    BM25 over runbook chunks
   evaluators.py   code evaluators and the LLM judge
+  compare.py      side-by-side comparison of saved eval runs
   evals.py        runs the eval set and writes results/
   runner.py       runs one alert, handles the pause and resume
   llm.py          provider-agnostic chat model (ollama, openai_compat)
@@ -155,4 +191,4 @@ tests/            scripted-model tests, no network
 - 120-case eval set with a held-out split, and repeated runs to measure variance
 - A separate judge model, with agreement checked against hand labels
 - Hybrid retrieval (BM25 + embeddings + rerank) in pgvector
-- Tracing with LangSmith / OpenTelemetry
+- LangSmith datasets and experiments (upload the eval set, score runs there), and OpenTelemetry

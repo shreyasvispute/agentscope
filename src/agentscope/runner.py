@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,17 +34,23 @@ def run_alert(
     *,
     decide: Callable[[dict[str, Any]], str] | None = None,
     thread_id: str | None = None,
+    tags: Sequence[str] = (),
+    metadata: Mapping[str, Any] | None = None,
 ) -> RunResult:
     """Run to completion. If the graph pauses for approval, `decide` answers it.
 
     With decide=None, a pause is left open and reported in `pending_question`, which is what the
     eval uses: it grades the diagnosis and never rolls anything back.
+
+    `tags` and `metadata` are attached to the trace (LangSmith) so a run can be filtered by
+    eval run name, prompt version and model. thread_id is also the LangSmith thread key, which
+    groups this run with the judge call that graded it.
     """
     tid = thread_id or str(uuid.uuid4())
     config: RunnableConfig = {
         "configurable": {"thread_id": tid},
-        "tags": ["triage"],
-        "metadata": {"alert": alert},
+        "tags": ["triage", *tags],
+        "metadata": {"alert": alert, **(metadata or {})},
     }
     app.invoke(initial_state(alert), config)
 
