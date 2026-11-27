@@ -12,6 +12,8 @@ from typing import Any
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
+from agentscope import otel
+from agentscope.llm import structured
 from agentscope.runner import RunResult
 
 
@@ -82,21 +84,26 @@ Vague or generic explanations are false."""
 
 
 def make_explanation_judge(
-    judge_llm: BaseChatModel, *, run_name: str = "", prompt_version: str = ""
+    judge_llm: BaseChatModel,
+    *,
+    run_name: str = "",
+    prompt_version: str = "",
+    structured_method: str | None = None,
 ) -> Any:
     """Build the LLM judge. Its calls are traced with the run name and prompt version of the
     eval they belong to, and with the triage run's thread_id so both show up as one thread."""
-    structured = judge_llm.with_structured_output(JudgeVerdict)
+    structured_verdict = structured(judge_llm, JudgeVerdict, structured_method)
 
     def explanation_grounded(out: RunResult, ref: dict[str, Any]) -> EvalScore:
         d = out.diagnosis or {}
         explanation = f"summary: {d.get('summary', '')}\nevidence: {d.get('evidence', [])}"
-        verdict = structured.invoke(
+        verdict = structured_verdict.invoke(
             [
                 ("system", JUDGE_PROMPT),
                 ("human", f"KEY FACT: {ref['key_fact']}\n\nEXPLANATION:\n{explanation}"),
             ],
             {
+                "callbacks": otel.callbacks(),
                 "run_name": "explanation_judge",
                 "tags": ["judge", *eval_tags(run_name, prompt_version)],
                 "metadata": {

@@ -16,3 +16,7 @@ results/*
 !results/baseline_v2.json
 !results/or_ernie_v1.json
 !results/or_ernie_v2.json
+!results/retrieval_eval.json
+!results/judge_check_qwen25.json
+!results/judge_check_qwen35.json
+.pgdata/

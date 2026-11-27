@@ -49,5 +49,74 @@
     "2026-11-18T03:00:00Z WARN  nightly aggregation job running; dashboard p99=6s",
     "2026-11-18T03:40:00Z INFO  nightly aggregation job done; dashboard p99=400ms",
     "2026-11-18T09:20:00Z INFO  dashboard p99=380ms error_rate=0%"
+  ],
+  "shipping": [
+    "2026-11-18T15:10:00Z INFO  shipping label created ok p99=240ms carrier=ParcelCo",
+    "2026-11-18T15:20:30Z INFO  deploy shipping v1.9 started (config: CARRIER_TIMEOUT_MS 5000 -> 200)",
+    "2026-11-18T15:23:02Z ERROR ParcelCo POST /labels timeout after 200ms",
+    "2026-11-18T15:25:40Z ERROR create_label failed: carrier timeout (failure_rate=64%)",
+    "2026-11-18T15:30:11Z ERROR create_label failure_rate=87% (all failures: ParcelCo timeout after 200ms)",
+    "2026-11-18T15:30:12Z INFO  ParcelCo latency p99=310ms (normal for this provider)"
+  ],
+  "recommendations": [
+    "2026-11-18T09:20:00Z INFO  recommendations request ok p99=90ms",
+    "2026-11-18T09:41:05Z ERROR feature-store GET /features connection refused",
+    "2026-11-18T09:42:30Z ERROR serving empty widget set: feature lookup failed (fallback disabled)",
+    "2026-11-18T09:50:00Z ERROR widget_empty_rate=100% (all failures: feature-store connection refused)"
+  ],
+  "feature-store": [
+    "2026-11-18T09:30:00Z INFO  feature-store request ok p99=12ms",
+    "2026-11-18T09:38:12Z WARN  primary node fs-1 unreachable, starting failover",
+    "2026-11-18T09:40:00Z ERROR no primary elected, quorum lost (2 of 3 nodes down: hardware fault in rack c4)",
+    "2026-11-18T09:52:00Z ERROR cluster still unavailable, replacement nodes provisioning"
+  ],
+  "cart": [
+    "2026-11-18T10:00:00Z INFO  cart totals ok p99=150ms",
+    "2026-11-18T10:12:20Z WARN  call pricing /quote returned 503",
+    "2026-11-18T10:14:00Z ERROR quote_failed: upstream pricing 503, totals blank",
+    "2026-11-18T10:20:00Z ERROR quote_failed rate=52% (all failures: pricing 503)"
+  ],
+  "pricing": [
+    "2026-11-18T10:00:00Z INFO  pricing quote ok p99=110ms",
+    "2026-11-18T10:11:30Z WARN  TaxCloud provider returned 503 on POST /v2/rates",
+    "2026-11-18T10:13:10Z ERROR TaxCloud outage: 3 retries failed, quote cannot be computed without tax",
+    "2026-11-18T10:19:00Z ERROR TaxCloud status page: major outage, no ETA"
+  ],
+  "billing": [
+    "2026-11-17T23:59:00Z WARN  TAX_API_KEY expires in 1 minute",
+    "2026-11-18T00:00:12Z ERROR TaxCloud returned 401 invalid api key (TAX_API_KEY notAfter=2026-11-17T23:59:59Z)",
+    "2026-11-18T06:00:00Z ERROR nightly invoice export failed: 1,212 invoices skipped, tax lookup 401",
+    "2026-11-18T11:00:00Z ERROR tax lookup 401 (every request since 2026-11-18T00:00Z)"
+  ],
+  "media": [
+    "2026-11-18T06:00:00Z WARN  disk /data/uploads usage 91%",
+    "2026-11-18T10:00:00Z WARN  disk /data/uploads usage 97% (log retention job disabled since Nov 2)",
+    "2026-11-18T11:05:00Z ERROR write /data/uploads: no space left on device",
+    "2026-11-18T11:05:30Z ERROR upload failed 500 (disk 100%), failure_rate=93%"
+  ],
+  "profile": [
+    "2026-11-18T11:59:00Z INFO  profile request ok error_rate=0.1%",
+    "2026-11-18T12:00:10Z INFO  deploy profile v4.2 started (rolling update 10% -> 100%)",
+    "2026-11-18T12:01:30Z WARN  5xx rate 9% while pods restart during rollout",
+    "2026-11-18T12:03:20Z INFO  rollout complete, error_rate=0.1%",
+    "2026-11-18T12:10:00Z INFO  profile healthy p99=95ms error_rate=0.1%"
+  ],
+  "scheduler": [
+    "2026-11-18T12:55:00Z INFO  scheduler dispatched 412 jobs in last 5 min",
+    "2026-11-18T13:00:20Z INFO  deploy scheduler v6.1 started (change: refactor cron parser)",
+    "2026-11-18T13:02:40Z ERROR NullPointerException at CronParser.next(CronParser.java:88)",
+    "2026-11-18T13:05:00Z ERROR dispatched 0 jobs in last 5 min, 640 jobs overdue"
+  ],
+  "api-gateway": [
+    "2026-11-18T13:50:00Z INFO  api-gateway cpu=41% p99=120ms",
+    "2026-11-18T14:00:00Z WARN  cpu=92%, request rate 3.8x normal (marketing campaign started 13:58)",
+    "2026-11-18T14:20:00Z ERROR cpu=100% throttled, worker queue full, shedding requests (502)",
+    "2026-11-18T14:25:00Z ERROR p99=8.1s 502 rate=14%, no deploys or config changes today"
+  ],
+  "refunds": [
+    "2026-11-18T16:00:00Z INFO  refunds ok p99=300ms",
+    "2026-11-18T16:12:00Z WARN  call payments /refund took 8003ms",
+    "2026-11-18T16:15:00Z ERROR refund failed: upstream payments timeout",
+    "2026-11-18T16:20:00Z ERROR refund failure_rate=61% (all failures: payments timeout)"
   ]
 }

@@ -76,6 +76,15 @@ def test_refused_tool_request_is_not_reported_as_called() -> None:
     assert out.tools_called == []
 
 
+def test_structured_method_reaches_the_model() -> None:
+    llm = _checkout_llm()
+    build_graph(llm, structured_method="function_calling")
+    assert llm.structured_kwargs == [{"method": "function_calling"}]
+    default = _checkout_llm()
+    build_graph(default)
+    assert default.structured_kwargs == [{}]
+
+
 def test_unknown_prompt_version_is_rejected() -> None:
     import pytest
 

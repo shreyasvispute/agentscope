@@ -3,17 +3,11 @@
 from __future__ import annotations
 
 import json
-from functools import lru_cache
 
 from langchain_core.tools import tool
 
 from agentscope.data import load_dataset
-from agentscope.retrieval import BM25Index
-
-
-@lru_cache(maxsize=1)
-def _index() -> BM25Index:
-    return BM25Index(load_dataset().runbook_chunks)
+from agentscope.search import format_hits, search
 
 
 @tool
@@ -53,10 +47,7 @@ def search_runbooks(query: str) -> str:
     Args:
         query: What you are looking for, in plain words, for example 'connection pool exhausted'.
     """
-    hits = _index().search(query, k=2)
-    if not hits:
-        return "no runbook matched that query"
-    return "\n\n".join(f"[source: {chunk.source}]\n{chunk.text}" for chunk, _score in hits)
+    return format_hits([h.chunk for h in search(query, k=2).hits])
 
 
 ALL_TOOLS = [get_logs, get_recent_deploys, search_runbooks]

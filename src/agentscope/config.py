@@ -23,6 +23,9 @@ class ModelConfig:
     base_url: str | None = None
     api_key: str | None = None
     temperature: float = 0.0
+    # How the model returns schema-shaped output. None keeps the provider default. Some local
+    # models (qwen3.5 on Ollama 0.40) reject the default with HTTP 501 and need "function_calling".
+    structured_method: str | None = None
 
     def __post_init__(self) -> None:
         if self.provider not in SUPPORTED_PROVIDERS:
@@ -50,6 +53,7 @@ class ModelConfig:
             model=model,
             base_url=base_url,
             api_key=env.get(f"{prefix}_API_KEY"),
+            structured_method=env.get(f"{prefix}_STRUCTURED_METHOD") or None,
         )
 
     @classmethod
@@ -62,5 +66,6 @@ class ModelConfig:
                 model=os.environ["AGENTSCOPE_JUDGE_MODEL"],
                 base_url=os.environ.get("AGENTSCOPE_JUDGE_BASE_URL", base.base_url),
                 api_key=os.environ.get("AGENTSCOPE_JUDGE_API_KEY", base.api_key),
+                structured_method=os.environ.get("AGENTSCOPE_JUDGE_STRUCTURED_METHOD") or None,
             )
         return cls.from_env()

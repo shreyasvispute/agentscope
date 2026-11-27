@@ -1,0 +1,102 @@
+[
+  {
+    "query": "connection pool exhausted active equals max",
+    "source": "db_connection_pool.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "x509 certificate has expired handshake failure",
+    "source": "tls_certificates.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "pods OOMKilled heap climbing",
+    "source": "memory_oom.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "PayGate authorize timeouts circuit breaker",
+    "source": "payment_provider.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "consumer group lag poison message",
+    "source": "kafka_consumer_lag.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "no space left on device",
+    "source": "disk_and_capacity.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "when is a rollback allowed",
+    "source": "rollback_policy.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "API key expired 401 at midnight",
+    "source": "secrets_rotation.md",
+    "kind": "lexical"
+  },
+  {
+    "query": "requests queue up waiting for a free database handle",
+    "source": "db_connection_pool.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "login suddenly fails for everyone because of an out-of-date security credential",
+    "source": "tls_certificates.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "memory keeps growing for days and containers get killed",
+    "source": "memory_oom.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "third party billing vendor is slow so our service errors",
+    "source": "payment_provider.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "inventory numbers on the site are old and not updating",
+    "source": "kafka_consumer_lag.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "servers are saturated by a traffic spike, how do we add capacity",
+    "source": "disk_and_capacity.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "should we revert the release that just went out",
+    "source": "rollback_policy.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "vendor credentials stopped working at a specific time and nothing was shipped",
+    "source": "secrets_rotation.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "short burst of errors while new versions are being installed",
+    "source": "rolling_deploys.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "how do we label an incident",
+    "source": "severity_and_categories.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "errors went away after the update finished, is it a real incident",
+    "source": "rolling_deploys.md",
+    "kind": "paraphrase"
+  },
+  {
+    "query": "worker backlog is full and CPU is pegged",
+    "source": "disk_and_capacity.md",
+    "kind": "paraphrase"
+  }
+]

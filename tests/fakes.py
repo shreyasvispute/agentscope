@@ -17,6 +17,7 @@ class ScriptedChat(BaseChatModel):
     script: list[AIMessage] = Field(default_factory=list)
     diagnoses: list[dict[str, Any]] = Field(default_factory=list)
     calls: int = 0
+    structured_kwargs: list[dict[str, Any]] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -39,6 +40,8 @@ class ScriptedChat(BaseChatModel):
         return self
 
     def with_structured_output(self, schema: Any, **kwargs: Any) -> Any:
+        self.structured_kwargs.append(kwargs)
+
         def _next(_: Any) -> BaseModel:
             if not self.diagnoses:
                 raise AssertionError("ScriptedChat ran out of scripted diagnoses")

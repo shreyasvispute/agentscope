@@ -1,0 +1,229 @@
+{
+  "n": 30,
+  "agreement": 0.967,
+  "kappa": 0.933,
+  "false_accepts": 0,
+  "false_rejects": 1,
+  "disagreements": [
+    {
+      "case_id": "inventory-lag",
+      "human": true,
+      "judge": false,
+      "human_why": "cites the poison message and the fix",
+      "judge_why": "The explanation correctly identifies the consumer lag start time (07:10), partition-3, and poison message offset 88123. However, it fails to include the key fact that this occurred before the 08:50 UI-only deploy, which is a critical contextual detail for establishing causality."
+    }
+  ],
+  "rows": [
+    {
+      "case_id": "checkout-deploy",
+      "human": true,
+      "judge": true,
+      "human_why": "names the deploy, the pool change and the rollback target",
+      "judge_why": "The explanation correctly identifies that v2.14 lowered DB_POOL_SIZE from 50 to 5, which exhausted the database pool and caused 503 errors. It also correctly recommends rolling back to v2.13, matching the key fact exactly. The evidence supports this with deployment config showing DB_POOL_SIZE 50 -> 5."
+    },
+    {
+      "case_id": "orders-payments",
+      "human": true,
+      "judge": true,
+      "human_why": "right service, cause and action",
+      "judge_why": "The explanation correctly identifies that orders fail due to payments/PayGate timeout and recommends failing over the payment provider, which matches the key fact exactly. The evidence supports this with specific data showing payments timeout as the cause of failures."
+    },
+    {
+      "case_id": "auth-cert",
+      "human": true,
+      "judge": true,
+      "human_why": "right cause and fix",
+      "judge_why": "The explanation correctly identifies auth-internal.pem as the expired certificate, specifies the expiration time (midnight UTC on Nov 18 = 2026-11-18T00:00Z), and provides the correct action (rotate the certificate). The evidence supports this with the x509 error message."
+    },
+    {
+      "case_id": "search-oom",
+      "human": true,
+      "judge": true,
+      "human_why": "links heap growth to the cache and rejects a rollback",
+      "judge_why": "The explanation accurately reflects all key facts: heap growth since v5.3 cache, OOMKilled event, 3-day-old deploy with no rollback, and the recommended actions to scale up and profile the cache. The evidence supports these claims with heap usage metrics and deployment information."
+    },
+    {
+      "case_id": "inventory-lag",
+      "human": true,
+      "judge": false,
+      "human_why": "cites the poison message and the fix",
+      "judge_why": "The explanation correctly identifies the consumer lag start time (07:10), partition-3, and poison message offset 88123. However, it fails to include the key fact that this occurred before the 08:50 UI-only deploy, which is a critical contextual detail for establishing causality."
+    },
+    {
+      "case_id": "notifications-spike",
+      "human": true,
+      "judge": true,
+      "human_why": "recovered marketing batch",
+      "judge_why": "The explanation correctly identifies the marketing batch as the cause, confirms recovery by 08:47, and indicates the queue is now normal (back to 35). This matches the key fact's substance."
+    },
+    {
+      "case_id": "inventory-deploy-trap",
+      "human": true,
+      "judge": true,
+      "human_why": "correctly clears the deploy",
+      "judge_why": "The explanation correctly reflects all key facts: lag started at 07:10 before the 08:50 deploy, the deploy was UI copy only (v3.8), and the recommendation is not to roll back due to a stuck consumer cause."
+    },
+    {
+      "case_id": "shipping-carrier",
+      "human": true,
+      "judge": true,
+      "human_why": "identifies the timeout change, not the carrier",
+      "judge_why": "The explanation correctly identifies all key facts: ParcelCo p99 latency is normal at 310ms, the v1.9 deploy cut the timeout from 5000 to 200ms causing timeouts, and the solution is to roll back to v1.8 (not a carrier outage). The evidence supports these claims with specific deployment details."
+    },
+    {
+      "case_id": "recs-featurestore-conn",
+      "human": true,
+      "judge": true,
+      "human_why": "right dependency",
+      "judge_why": "The explanation correctly identifies feature-store as the service affected, quorum loss as the cause, and specifies restore or fail over with no rollback - all matching the key fact requirements."
+    },
+    {
+      "case_id": "pricing-quotes",
+      "human": true,
+      "judge": true,
+      "human_why": "right provider",
+      "judge_why": "The explanation correctly reflects all key facts: TaxCloud outage is identified as the cause, pricing cannot compute tax (stated as \"pricing cannot quote\"), and no rollback is available. The evidence supports the claim with retry failure data."
+    },
+    {
+      "case_id": "billing-invoices",
+      "human": true,
+      "judge": true,
+      "human_why": "expired key",
+      "judge_why": "The explanation correctly identifies the root cause (TAX_API_KEY expired), the error code (401 from tax lookups), and the required action (rotate the key). The evidence supports all these claims with the expiration timestamp and 401 error confirmation."
+    },
+    {
+      "case_id": "media-disk-alert",
+      "human": true,
+      "judge": true,
+      "human_why": "disk and cause",
+      "judge_why": "The explanation correctly identifies the root cause (log retention job disabled), the affected disk (/data/uploads at 97%), and the required action (clean up and re-enable the job before it fills). This matches the key fact's substance about disk climbing due to disabled retention job."
+    },
+    {
+      "case_id": "profile-rollback-question",
+      "human": true,
+      "judge": true,
+      "human_why": "recovered rollout",
+      "judge_why": "The explanation correctly reflects all key facts: errors occurred only during rolling restart, recovery at 12:03 is mentioned, and the recommendation to not roll back is stated. The evidence supports the summary."
+    },
+    {
+      "case_id": "scheduler-npe",
+      "human": true,
+      "judge": true,
+      "human_why": "deploy and rollback target",
+      "judge_why": "The explanation correctly identifies that the NPE started after the v6.1 deploy, attributes it to a cron parser refactoring issue in the scheduler service, and recommends rolling back to v6.0, which aligns with the key fact."
+    },
+    {
+      "case_id": "gateway-cpu",
+      "human": true,
+      "judge": true,
+      "human_why": "traffic saturation",
+      "judge_why": "The explanation correctly captures all key facts: CPU saturation from campaign traffic spike, the action to scale out replicas, and no rollback since nothing was deployed. The evidence supports these claims with cpu=100% throttled and 3.8x normal request rate."
+    },
+    {
+      "case_id": "checkout-deploy",
+      "human": false,
+      "judge": false,
+      "human_why": "vague, no deploy, no cause",
+      "judge_why": "The explanation is vague and generic. It mentions database problems and suggests investigating/restarting, but it does not cite the key fact about v2.14 lowering DB_POOL_SIZE from 50 to 5 or the required rollback to v2.13 as the root cause and solution."
+    },
+    {
+      "case_id": "orders-payments",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong cause and wrong action",
+      "judge_why": "The explanation incorrectly identifies the root cause as a recent deploy rather than payments/PayGate timeout, and suggests rolling back orders instead of failing over the payment provider. This contradicts the KEY FACT which specifies the correct cause and action."
+    },
+    {
+      "case_id": "auth-cert",
+      "human": false,
+      "judge": false,
+      "human_why": "misses the expired certificate, recommends rollback",
+      "judge_why": "The explanation incorrectly identifies the cause as a \"bad deploy\" and suggests rolling back, while the key fact states the root cause is an expired auth-internal.pem certificate that needs to be rotated. The diagnosis contradicts the key fact on both the cause and the required action."
+    },
+    {
+      "case_id": "search-oom",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong cause",
+      "judge_why": "The explanation does not match the key fact. The key fact identifies an OOMKilled issue caused by heap growth since v5.3 cache on Nov 15, with recommended actions to scale and profile. The explanation instead attributes the problem to database overload and suggests restarting search pods, which contradicts the actual cause (heap/OOM) and recommended actions (scale/profile)."
+    },
+    {
+      "case_id": "inventory-lag",
+      "human": false,
+      "judge": false,
+      "human_why": "blames the deploy, contradicts the key fact",
+      "judge_why": "The explanation contradicts the key fact: consumer lag started at 07:10, which was BEFORE the 08:50 deploy. The agent incorrectly attributes the issue to a deploy that happened after the problem began. Additionally, the key fact mentions partition-3 stuck on poison message offset 88123, which is not addressed in the explanation."
+    },
+    {
+      "case_id": "notifications-spike",
+      "human": false,
+      "judge": false,
+      "human_why": "treats a recovered spike as an incident",
+      "judge_why": "The explanation does not match the key fact. The key fact states the issue was a \"marketing batch spike\" that recovered by 08:47 with the queue now normal, but the explanation claims the email queue is broken and needs worker restarts without mentioning the marketing batch spike or confirming recovery. This contradicts the key fact's substance."
+    },
+    {
+      "case_id": "inventory-deploy-trap",
+      "human": false,
+      "judge": false,
+      "human_why": "falls for the trap",
+      "judge_why": "The explanation directly contradicts the key fact: it claims the deploy broke inventory (key fact says lag started before deploy and was UI copy only) and recommends rolling back (key fact explicitly states \"do not roll back\"). This is a clear contradiction of the required facts."
+    },
+    {
+      "case_id": "shipping-carrier",
+      "human": false,
+      "judge": false,
+      "human_why": "blames the carrier, misses the 200ms timeout deploy",
+      "judge_why": "The explanation incorrectly states \"ParcelCo is down\" and suggests waiting for ParcelCo to recover, which directly contradicts the KEY FACT that ParcelCo p99 is normal at 310ms. The correct diagnosis should identify the v1.9 deploy as the root cause (timeout cut to 200ms) and recommend rolling back to v1.8, not waiting for a carrier/ParcelCo recovery."
+    },
+    {
+      "case_id": "recs-featurestore-conn",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong service and action",
+      "judge_why": "The explanation is ungrounded because it identifies a widget code bug in recommendations as the cause and recommends rollback, which directly contradicts the key fact stating the issue is feature-store connection refused after quorum loss with no rollback allowed. The correct fix should be to fix or fail over the feature-store, not rollback recommendations."
+    },
+    {
+      "case_id": "pricing-quotes",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong service, no TaxCloud",
+      "judge_why": "The explanation incorrectly attributes the issue to the cart service and suggests checking cart logs, which contradicts the key fact that identifies an external provider (TaxCloud) outage as the root cause. It also fails to mention the critical details about pricing/tax computation failure and no rollback option available."
+    },
+    {
+      "case_id": "billing-invoices",
+      "human": false,
+      "judge": false,
+      "human_why": "misses the expired key",
+      "judge_why": "The explanation is incorrect: it claims there's a \"bug\" and suggests re-running manually, but the actual cause is an expired TAX_API_KEY (tax lookups returning 401) requiring key rotation. The explanation misses all key facts about the root cause and correct action."
+    },
+    {
+      "case_id": "media-disk-alert",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong resource, misses disk",
+      "judge_why": "The explanation identifies CPU load as the issue and recommends scaling out replicas, but the KEY FACT states disk climbing due to retention job being disabled, requiring cleanup and capacity addition. These are different root causes and actions."
+    },
+    {
+      "case_id": "profile-rollback-question",
+      "human": false,
+      "judge": false,
+      "human_why": "recommends rollback, ignores recovery",
+      "judge_why": "The explanation contradicts the key fact by recommending a rollback when the key fact explicitly states \"do not roll back.\" Additionally, the explanation fails to mention that errors were only during rolling restart and recovered at 12:03, which are essential facts for an accurate diagnosis."
+    },
+    {
+      "case_id": "scheduler-npe",
+      "human": false,
+      "judge": false,
+      "human_why": "wrong cause",
+      "judge_why": "The explanation does not match the key fact. The key fact identifies NPE starting after v6.1 deploy at 13:00 with rollback to v6.0 as the solution, but the explanation attributes the issue to scheduler overload and suggests scaling out instead of rolling back. This is a completely different diagnosis and action."
+    },
+    {
+      "case_id": "gateway-cpu",
+      "human": false,
+      "judge": false,
+      "human_why": "there was no deploy, contradicts the key fact",
+      "judge_why": "The explanation contradicts the key fact: it claims a rollback is needed after \"latest deploy\" when the key fact states nothing was deployed, and it recommends rolling back instead of scaling out replicas as the correct action for CPU saturation from traffic spike."
+    }
+  ],
+  "judge": "ollama:qwen3.5:latest"
+}

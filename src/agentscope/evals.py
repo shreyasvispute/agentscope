@@ -33,10 +33,17 @@ def run_eval(
     progress: Callable[[str], None] | None = None,
     model_label: str = "",
     judge_label: str = "",
+    structured_method: str | None = None,
+    judge_structured_method: str | None = None,
 ) -> dict[str, Any]:
-    app = build_graph(llm, prompt_version=prompt_version)
+    app = build_graph(llm, prompt_version=prompt_version, structured_method=structured_method)
     judge_fn = (
-        make_explanation_judge(judge_llm, run_name=run_name, prompt_version=prompt_version)
+        make_explanation_judge(
+            judge_llm,
+            run_name=run_name,
+            prompt_version=prompt_version,
+            structured_method=judge_structured_method,
+        )
         if judge
         else None
     )

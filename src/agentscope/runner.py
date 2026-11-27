@@ -12,6 +12,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
+from agentscope import otel
 from agentscope.graph import initial_state, tool_names_called
 
 
@@ -50,7 +51,8 @@ def run_alert(
     config: RunnableConfig = {
         "configurable": {"thread_id": tid},
         "tags": ["triage", *tags],
-        "metadata": {"alert": alert, **(metadata or {})},
+        "metadata": {"alert": alert, "thread_id": tid, **(metadata or {})},
+        "callbacks": otel.callbacks(),
     }
     app.invoke(initial_state(alert), config)
 
@@ -64,6 +66,7 @@ def run_alert(
             snap = app.get_state(config)
             pending = None
 
+    otel.flush()
     values = snap.values
     messages = list(values.get("messages", []))
     return RunResult(

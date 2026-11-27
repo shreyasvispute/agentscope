@@ -27,6 +27,7 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import interrupt
 
 from agentscope.data import load_dataset
+from agentscope.llm import structured
 from agentscope.prompts import get_prompts
 from agentscope.schema import Diagnosis
 from agentscope.tools import ALL_TOOLS
@@ -73,11 +74,12 @@ def build_graph(
     max_tool_calls: int = MAX_TOOL_CALLS,
     tools: list[BaseTool] | None = None,
     checkpointer: BaseCheckpointSaver[Any] | None = None,
+    structured_method: str | None = None,
 ) -> CompiledStateGraph[Any, Any, Any, Any]:
     investigate_prompt, diagnose_prompt = get_prompts(prompt_version)
     tool_list = tools if tools is not None else list(ALL_TOOLS)
     llm_with_tools = llm.bind_tools(tool_list)
-    structured = llm.with_structured_output(Diagnosis)
+    structured_diagnosis = structured(llm, Diagnosis, structured_method)
 
     def investigate(state: TriageState) -> dict[str, Any]:
         msgs: list[BaseMessage] = [SystemMessage(investigate_prompt), *state["messages"]]
@@ -92,7 +94,7 @@ def build_graph(
             HumanMessage(f"Alert: {state['alert']}"),
             HumanMessage(_transcript(convo)),
         ]
-        result = structured.invoke(prompt)
+        result = structured_diagnosis.invoke(prompt)
         diagnosis = result if isinstance(result, Diagnosis) else Diagnosis.model_validate(result)
         return {"diagnosis": diagnosis.model_dump()}
 
