@@ -155,12 +155,39 @@ Because there are only 10 cases and one run each, a 0.2 difference on root cause
 is not statistically meaningful. The sensible next step is the 120-case set with a held-out
 split and repeated runs, not a decision on these numbers.
 
+### Results: hosted ERNIE vs local qwen2.5
+
+Same 10 cases. The agent is `baidu/ernie-5.5-flash-preview:free` on OpenRouter, and the judge is
+`qwen2.5:14b` through Ollama, set with `AGENTSCOPE_JUDGE_*`. One run each.
+
+| Score | qwen v1 | qwen v2 | ERNIE v1 | ERNIE v2 |
+|---|---:|---:|---:|---:|
+| category_correct | 0.80 | 0.90 | 0.80 | 0.90 |
+| root_cause_correct | 0.90 | 0.70 | 0.60 | **0.90** |
+| rollback_correct | 0.90 | 1.00 | 0.90 | 1.00 |
+| checked_deploys | 0.90 | 1.00 | 1.00 | 1.00 |
+| checked_logs | 0.90 | 1.00 | 1.00 | 1.00 |
+| explanation_grounded | 0.80 | 0.80 | 0.90 | 1.00 |
+| latency p50 (s) | 48.2 | 55.4 | 15.2 | 11.4 |
+
+- **The prompt helps one model and hurts the other.** On ERNIE, v2 raises root-cause accuracy
+  from 0.60 to 0.90. On qwen, the same change drops it from 0.90 to 0.70. A prompt that wins
+  on one model is not a general improvement.
+- **Latency is the hosted endpoint, not the model.** The timing covers only the triage run. The
+  judge is excluded, so the gap reflects the hosted service and this laptop.
+- **The judge is different from the agent for the ERNIE runs.** So `explanation_grounded` is
+  less biased here than in the qwen runs, where the agent grades itself. All four columns share
+  one judge, so they compare with each other.
+- **Gemma 4 31B is not in this table.** It was rate-limited on OpenRouter during these runs.
+
+One or two cases move a score by 0.1 or 0.2, so these are still single runs, not a ranking.
+
 ## Limits
 
 - **10 cases, one run each.** Treat differences of one or two cases as noise.
-- **The judge is the same model as the agent** (`qwen2.5:14b`). A model grading its own
-  explanations is biased, and `explanation_grounded` is the least reliable score here. Use a
-  separate judge model with `AGENTSCOPE_JUDGE_*`.
+- **In the qwen runs the judge is the same model as the agent** (`qwen2.5:14b`). A model grading
+  its own explanations is biased, and `explanation_grounded` is the least reliable score there.
+  The ERNIE runs use a separate judge.
 - **Synthetic data.** The logs, deploys and runbooks are written for this project. Real
   incidents are messier and the retrieval numbers would not transfer.
 - **Retrieval is lexical only** (BM25). Synonyms and paraphrases are missed. Hybrid search is planned.

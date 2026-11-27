@@ -14,3 +14,5 @@ results/*
 !results/README.md
 !results/baseline_v1.json
 !results/baseline_v2.json
+!results/or_ernie_v1.json
+!results/or_ernie_v2.json
