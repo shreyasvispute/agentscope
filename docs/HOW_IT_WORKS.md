@@ -74,9 +74,12 @@ I changed the prompt (v1 to v2) and ran 10 cases on two models: `qwen2.5:14b` ru
 
 This is one run per model on 10 cases, so a 0.2 gap is two cases. Treat it as a pointer, not a ranking. The full tables are in `results/`.
 
-## 6. What didn't work
+## 6. What didn't or Pending tasks
 
-Apple's on-device model (served with `fm serve`) couldn't be the agent. It never made a tool call, so the investigating step can't run, and it rejected the answer form the agent asks for.
+Check with a strong model pending
+Qwen and Ernie are suited for small alerts
+Prompt evaluation and versioning with strong models pending
+
 
 ## Where to look
 
