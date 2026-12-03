@@ -73,7 +73,7 @@ The agent tools:
 | `get_recent_deploys(service)` | Deploys with version, previous version, time and change |
 | `search_runbooks(query)` | The top 2 matching runbook excerpts |
 
-A step-by-step walkthrough with more diagrams is in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+A short plain-English walkthrough is in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Quick start
 
@@ -221,7 +221,7 @@ Saved runs (10 cases, one run each):
 | qwen2.5:14b (local) | **0.90** | 0.70 |
 | ERNIE (hosted) | 0.60 | **0.90** |
 
-The same prompt change helps one model and hurts the other, so a prompt that wins on one model is not a general improvement. Retrieval benchmark (20 queries, hit@1): BM25 0.65, vector 0.85, hybrid 0.80, hybrid with rerank 0.85. Full tables and per-case notes: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#14-eval-results-in-detail).
+The same prompt change helps one model and hurts the other, so a prompt that wins on one model is not a general improvement. Retrieval benchmark (20 queries, hit@1): BM25 0.65, vector 0.85, hybrid 0.80, hybrid with rerank 0.85. Details: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#5-what-the-tests-showed) and the saved runs in `results/`.
 
 ## Project structure
 
@@ -261,7 +261,7 @@ agentscope/
 │   ├── judge_labels.json     hand labels for checking the judge
 │   └── retrieval_queries.json  20 labelled retrieval queries
 ├── docs/
-│   ├── HOW_IT_WORKS.md       inner workings, diagrams and full results
+│   ├── HOW_IT_WORKS.md       short plain-English walkthrough
 │   └── retrieval.md          retrieval pipeline and benchmark
 ├── results/                  saved runs cited in the docs; other outputs are git-ignored
 └── tests/                    scripted-model tests, no network
@@ -285,9 +285,9 @@ The tests use a scripted fake model, so they need no network, Ollama or Postgres
 - **Rollback is mocked.** `mock_rollback` records the target version; no deploy system is called.
 - **Checkpoints are in memory.** A paused run survives only as long as the process. Production would use a durable checkpointer.
 - **Local models vary.** Temperature 0 still differs across runs and hardware, and latency depends on the laptop.
-- **Apple Foundation Models (`fm serve`) do not work** as the agent model: no tool calls, and the schema is rejected. See [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#12-model-providers-and-what-failed).
+- **Apple Foundation Models (`fm serve`) do not work** as the agent model: no tool calls, and the schema is rejected. See [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#6-what-didnt-work).
 
 ## Further reading
 
-- [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): end-to-end flow, LangGraph, LangChain, structured output, approval gate, RAG, database, evals, LangSmith, OpenTelemetry
+- [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): the flow, the approval gate, runbook search, the evals and what they showed
 - [docs/retrieval.md](docs/retrieval.md): how runbook retrieval works and what it scored
